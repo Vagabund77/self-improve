@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NARANJO: DEEP SCAN</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=Playfair+Display:ital,wght@1,400;1,600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+
+    <style>
+        /* AESTHETICS: CLINICAL BRUTALISM */
+        body { background-color: #F4F2ED; color: #111; font-family: 'Inter', sans-serif; overflow-x: hidden; }
+        .serif { font-family: 'Playfair Display', serif; }
+        .mono { font-family: 'JetBrains Mono', monospace; }
+        
+        /* Typography */
+        .headline { font-size: clamp(2.5rem, 8vw, 6rem); line-height: 0.9; letter-spacing: -0.03em; }
+        
+        /* UI Elements */
+        .btn-brutal {
+            border: 2px solid #000; background: transparent; text-transform: uppercase;
+            font-weight: 800; letter-spacing: 0.1em; transition: 0.2s;
+        }
+        .btn-brutal:hover { background: #000; color: #fff; transform: translateY(-2px); }
+        
+        .list-item-symptom {
+            border-top: 1px solid #ccc; padding: 1.5rem 0; transition: 0.3s; cursor: pointer;
+        }
+        .list-item-symptom:hover { padding-left: 1rem; border-color: #000; }
+
+        /* Animations */
+        .fade-in { animation: fadeIn 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; opacity: 0; transform: translateY(20px); }
+        @keyframes fadeIn { to { opacity: 1; transform: translateY(0); } }
+        
+        canvas { filter: contrast(1.2); mix-blend-mode: multiply; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- === LANDING === -->
+    <main id="landing-view" class="relative z-10 min-h-screen px-6 py-10 max-w-7xl mx-auto w-full flex flex-col justify-between">
+        
+        <header class="flex justify-between items-end border-b-2 border-black pb-6">
+            <div>
+                <h1 class="text-sm font-bold uppercase tracking-widest">Naranjo Lab.</h1>
+                <p class="mono text-xs text-gray-500">Deep Psycho-Diagnostics</p>
+            </div>
+            <div class="text-right hidden md:block">
+                <div class="w-3 h-3 bg-red-600 rounded-full animate-pulse inline-block mr-2"></div>
+                <span class="mono text-xs">SYSTEM READY</span>
+            </div>
+        </header>
+
+        <div class="py-20 fade-in">
+            <h2 class="headline serif italic mb-8">
+                Ваша личность — <br> 
+                <span class="not-italic font-bold">это просто шрам.</span>
+            </h2>
+            <p class="text-xl md:text-2xl max-w-2xl leading-tight font-light border-l-4 border-black pl-6 mt-12">
+                Вы не тот, кем себя считаете. Мы используем клинический метод Клаудио Наранхо, чтобы вскрыть ваш невроз, детскую травму и скрытые мотивы.
+            </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-20 fade-in" style="animation-delay: 0.2s">
+            <div class="list-item-symptom" onclick="startTest()">
+                <span class="mono text-xs text-red-600 mb-2 block">01. ТЕНЬ</span>
+                <h3 class="text-xl font-bold">Анализ Невроза</h3>
+                <p class="text-sm text-gray-600 mt-2">То, что вы скрываете даже от себя.</p>
+            </div>
+            <div class="list-item-symptom" onclick="startTest()">
+                <span class="mono text-xs text-blue-600 mb-2 block">02. ХИМИЯ</span>
+                <h3 class="text-xl font-bold">Секс и Любовь</h3>
+                <p class="text-sm text-gray-600 mt-2">Кого вы выбираете и почему страдаете.</p>
+            </div>
+            <div class="list-item-symptom" onclick="startTest()">
+                <span class="mono text-xs text-green-600 mb-2 block">03. ВЫХОД</span>
+                <h3 class="text-xl font-bold">Протокол Роста</h3>
+                <p class="text-sm text-gray-600 mt-2">Жесткие практики депрограммирования.</p>
+            </div>
+        </div>
+
+        <button onclick="startTest()" class="btn-brutal py-6 px-10 w-full md:w-auto text-center fade-in" style="animation-delay: 0.4s">
+            Начать Вивисекцию Эго
+        </button>
+    </main>
+
+    <!-- === QUIZ === -->
+    <section id="quiz-view" class="hidden fixed inset-0 z-50 bg-[#F4F2ED] flex flex-col justify-center px-6">
+        <div class="max-w-3xl mx-auto w-full">
+            <div class="mono text-xs mb-8 text-gray-400">ВОПРОС <span id="q-progress">00</span> // 50</div>
+            <h2 id="q-text" class="text-2xl md:text-4xl font-serif italic leading-tight mb-16 min-h-[100px]">...</h2>
+            
+            <div class="grid grid-cols-3 gap-4">
+                <button onclick="submitAnswer(0.0)" class="py-5 border border-gray-300 hover:border-black hover:bg-white transition rounded-lg text-xs font-bold uppercase tracking-widest">Нет</button>
+                <button onclick="submitAnswer(0.5)" class="py-5 border border-gray-300 hover:border-black hover:bg-white transition rounded-lg text-xs font-bold uppercase tracking-widest">Иногда</button>
+                <button onclick="submitAnswer(1.0)" class="py-5 bg-black text-white border border-black hover:bg-gray-800 transition rounded-lg text-xs font-bold uppercase tracking-widest">Да</button>
+            </div>
+            
+            <div class="w-full bg-gray-200 h-1 mt-12">
+                <div id="progress-bar" class="bg-black h-full w-0 transition-all duration-300"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- === REPORT (LONGREAD) === -->
+    <section id="result-view" class="hidden relative z-10 bg-white w-full min-h-screen">
+        
+        <!-- Report Header -->
+        <div class="bg-black text-[#F4F2ED] px-6 py-16 md:py-24">
+            <div class="max-w-4xl mx-auto">
+                <div class="flex justify-between items-start border-b border-white/20 pb-8 mb-8">
+                    <div>
+                        <div class="mono text-xs text-red-500 mb-2">CONFIDENTIAL DOSSIER</div>
+                        <h1 id="res-title" class="text-3xl md:text-6xl font-bold tracking-tighter">TYPE ...</h1>
+                    </div>
+                    <div class="hidden md:block text-right">
+                        <div class="mono text-sm bg-white/10 px-2 py-1 rounded" id="res-id">SUBTYPE ...</div>
+                    </div>
+                </div>
+                <p id="res-desc" class="text-xl md:text-2xl serif italic leading-relaxed opacity-90">...</p>
+            </div>
+        </div>
+
+        <div class="max-w-4xl mx-auto px-6 py-16 grid grid-cols-1 gap-16">
+
+            <!-- 1. MANIFESTO -->
+            <div class="border-l-8 border-black pl-8 py-2">
+                <h3 class="mono text-xs font-bold uppercase mb-4 text-gray-400">Внутренний Монолог</h3>
+                <p id="res-manifesto" class="text-2xl md:text-3xl font-bold leading-tight">...</p>
+            </div>
+
+            <!-- 2. CLINICAL ANALYSIS (HUGE BLOCK) -->
+            <div class="space-y-12">
+                <h3 class="text-4xl font-bold border-b-2 border-black pb-4">Клинический Анализ</h3>
+                
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-8">
+                    <div class="md:col-span-4">
+                        <h4 class="font-serif italic text-2xl mb-2">Детская Травма</h4>
+                        <span class="mono text-xs text-red-600">ЭТИОЛОГИЯ</span>
+                    </div>
+                    <div class="md:col-span-8">
+                        <p id="clinic-child" class="text-lg leading-relaxed text-gray-800">...</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-8">
+                    <div class="md:col-span-4">
+                        <h4 class="font-serif italic text-2xl mb-2">Механизм Невроза</h4>
+                        <span class="mono text-xs text-red-600">ПСИХОДИНАМИКА</span>
+                    </div>
+                    <div class="md:col-span-8 bg-[#F4F2ED] p-6 rounded-xl">
+                        <p id="clinic-neuro" class="text-lg leading-relaxed text-gray-900 font-medium">...</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-8">
+                    <div class="md:col-span-4">
+                        <h4 class="font-serif italic text-2xl mb-2">Любовь и Секс</h4>
+                        <span class="mono text-xs text-red-600">ЛИБИДО</span>
+                    </div>
+                    <div class="md:col-span-8">
+                        <p id="clinic-love" class="text-lg leading-relaxed text-gray-800">...</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. TRAIT STRUCTURE -->
+            <div>
+                <h3 class="text-2xl font-bold mb-8 flex items-center gap-3">
+                    <span class="w-3 h-3 bg-black rounded-full"></span> Структура Черты
+                </h3>
+                <ul id="res-traits" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- JS Injected -->
+                </ul>
+            </div>
+
+            <!-- 4. GROWTH PROTOCOL -->
+            <div class="bg-black text-white p-8 md:p-12 rounded-2xl">
+                <h3 class="mono text-xs text-green-400 mb-8 uppercase tracking-widest">Протокол Депрограммирования</h3>
+                <div id="res-growth" class="space-y-6">
+                    <!-- JS Injected -->
+                </div>
+            </div>
+
+            <!-- 5. DYNAMICS & RELATIONS -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div id="dynamic-box" class="border border-black p-6 rounded-xl">
+                    <!-- JS -->
+                </div>
+                <div id="relation-box" class="border border-black p-6 rounded-xl">
+                    <!-- JS -->
+                </div>
+            </div>
+
+            <!-- 6. DATA & CHARTS -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 pt-8 border-t border-gray-200">
+                <div>
+                    <div class="mono text-xs mb-4 text-gray-400">ЭННЕА-ПРОФИЛЬ</div>
+                    <canvas id="radarChart"></canvas>
+                </div>
+                <div>
+                    <div class="mono text-xs mb-4 text-gray-400">ИНСТИНКТЫ</div>
+                    <canvas id="instinctChart"></canvas>
+                </div>
+            </div>
+            
+            <!-- VALIDITY -->
+            <div id="validity-box" class="mt-8"></div>
+
+            <div class="text-center pt-12 pb-12">
+                <button onclick="location.reload()" class="mono text-xs underline hover:text-red-600">УНИЧТОЖИТЬ ДОСЬЕ</button>
+            </div>
+
+        </div>
+    </section>
+
+    <script>
+        let questions = [], currentIdx = 0, answers = {};
+        let radarChart = null, instinctChart = null;
+
+        function switchView(hide, show) {
+            document.getElementById(hide).classList.add('hidden');
+            document.getElementById(show).classList.remove('hidden');
+            window.scrollTo(0,0);
+        }
+
+        async function startTest() {
+            try {
+                const r = await fetch('/api/questions');
+                questions = await r.json();
+                switchView('landing-view', 'quiz-view');
+                showQ();
+            } catch(e) { alert('Error: Check Server'); }
+        }
+
+        function showQ() {
+            const q = questions[currentIdx];
+            document.getElementById('q-progress').innerText = `${currentIdx+1}`;
+            document.getElementById('q-text').innerText = q.text;
+            document.getElementById('progress-bar').style.width = `${((currentIdx+1)/questions.length)*100}%`;
+        }
+
+        function submitAnswer(v) {
+            answers[questions[currentIdx].id] = v;
+            currentIdx++;
+            if(currentIdx < questions.length) showQ(); else finish();
+        }
+
+        async function finish() {
+            document.getElementById('q-text').innerText = "Формирование отчета...";
+            const r = await fetch('/api/submit', {
+                method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({answers})
+            });
+            const d = await r.json();
+            render(d);
+        }
+
+        function render(d) {
+            switchView('quiz-view', 'result-view');
+
+            // Text
+            // Исправлено: используем правильный title из подтипа
+            document.getElementById('res-title').innerText = d.title.split(':')[0]; 
+            document.getElementById('res-id').innerText = d.title; // Полное название подтипа
+            document.getElementById('res-desc').innerText = d.description;
+            document.getElementById('res-manifesto').innerText = `«${d.manifesto}»`;
+
+            // Clinical
+            document.getElementById('clinic-child').innerText = d.clinical_analysis.childhood;
+            document.getElementById('clinic-neuro').innerText = d.clinical_analysis.neurosis_mechanism;
+            document.getElementById('clinic-love').innerText = d.clinical_analysis.love_style;
+
+            // Traits
+            document.getElementById('res-traits').innerHTML = (d.trait_structure||[]).map(t => {
+                const [head, ...tail] = t.split(':');
+                return `<li class="bg-gray-50 p-4 rounded-lg border border-gray-100">
+                    <strong class="block font-bold mb-1">${head.replace(/\*/g, '')}</strong>
+                    <span class="text-sm text-gray-600">${tail.join(':')}</span>
+                </li>`
+            }).join('');
+
+            // Growth
+            document.getElementById('res-growth').innerHTML = (d.growth_protocol||[]).map((g,i) => `
+                <div class="flex gap-4 items-start border-b border-white/10 pb-4 last:border-0">
+                    <span class="mono text-green-400">0${i+1}</span>
+                    <p class="text-lg font-medium">${g}</p>
+                </div>
+            `).join('');
+
+            // Dynamics
+            if(d.state) {
+                const isStress = d.state.status.includes("STRESS");
+                document.getElementById('dynamic-box').innerHTML = `
+                    <div class="mono text-xs text-gray-400 mb-2">ТЕКУЩЕЕ СОСТОЯНИЕ</div>
+                    <div class="font-bold text-xl ${isStress ? 'text-red-600':'text-green-600'} mb-2">${d.state.status}</div>
+                    <p class="text-sm leading-tight">${d.state.text}</p>
+                `;
+            }
+
+            // Relations
+            if(d.relationships) {
+                const r = d.relationships;
+                document.getElementById('relation-box').innerHTML = `
+                    <div class="mono text-xs text-gray-400 mb-4">МАТРИЦА ОТНОШЕНИЙ</div>
+                    <div class="flex justify-between text-center text-sm">
+                        <div><div class="font-bold text-xl">${r.resonance.join(',')}</div><div class="text-xs mt-1">Резонанс</div></div>
+                        <div><div class="font-bold text-xl text-red-600">${r.conflict.join(',')}</div><div class="text-xs mt-1">Конфликт</div></div>
+                        <div><div class="font-bold text-xl text-blue-600">${r.dual.split(' ')[0]}</div><div class="text-xs mt-1">Рост</div></div>
+                    </div>
+                `;
+            }
+            
+            // Validity
+             if(d.validity) {
+                document.getElementById('validity-box').innerHTML = `
+                     <div class="border-t border-gray-200 pt-4 flex justify-between items-end">
+                        <span class="mono text-xs">DATA INTEGRITY</span>
+                        <span class="font-bold ${d.validity.score<70?'text-red-600':''}">${d.validity.score}%</span>
+                     </div>
+                     <p class="text-[10px] mt-1 uppercase text-gray-400 text-right">${d.validity.text}</p>
+                `;
+            }
+
+            // Charts
+            const s = d.debug;
+            if(radarChart) radarChart.destroy();
+            radarChart = new Chart(document.getElementById('radarChart'), {
+                type: 'radar',
+                data: {
+                    labels: ['8','9','1','2','3','4','5','6','7'],
+                    datasets: [{ label:'Score', data:[s.ennea_8,s.ennea_9,s.ennea_1,s.ennea_2,s.ennea_3,s.ennea_4,s.ennea_5,s.ennea_6,s.ennea_7], borderColor:'#000', borderWidth:2, pointBackgroundColor:'#000' }]
+                },
+                options: { scales: { r: { ticks:{display:false}, pointLabels:{font:{family:'JetBrains Mono'}} } }, plugins:{legend:{display:false}} }
+            });
+            
+            if(instinctChart) instinctChart.destroy();
+            instinctChart = new Chart(document.getElementById('instinctChart'), {
+                type: 'bar',
+                data: { labels:['SP','SO','SX'], datasets:[{data:[s.inst_sp,s.inst_so,s.inst_sx], backgroundColor:['#000','#666','#ccc']}] },
+                options: { scales: { y:{display:false}, x:{grid:{display:false}} }, plugins:{legend:{display:false}} }
+            });
+        }
+    </script>
+</body>
+</html>
